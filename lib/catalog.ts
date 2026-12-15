@@ -14,7 +14,6 @@ export type Media = {
 const p = (path: string) => `https://image.tmdb.org/t/p/w500${path}`;
 const b = (path: string) => `https://image.tmdb.org/t/p/w1280${path}`;
 
-/** Affiches vérifiées (GET 200 JPEG sur image.tmdb.org) */
 export const CATALOG: Media[] = [
   { id: 786892, title: "Furiosa", overview: "L'origine de Furiosa dans le désert.", poster: p("/iADOJ8Zymht2JPMoy3R7xceZprc.jpg"), backdrop: b("/NNxYkU70WbThUNuIZLkZCoITVva.jpg"), type: "movie", year: "2024", rating: "16+" },
   { id: 157336, title: "Interstellar", overview: "Voyage à travers un trou de ver pour sauver l'humanité.", poster: p("/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg"), backdrop: b("/xJHokMblJvuhCVNmr9fM0qG4Fko.jpg"), type: "movie", year: "2014", rating: "12+" },
@@ -71,24 +70,25 @@ export function rows() {
 
 export type PlayerSource = { id: string; label: string; url: string };
 
+/** Sources testées — peachify / vidsrc.xyz / multiembed souvent KO */
 export function playerSources(m: Media): PlayerSource[] {
   if (m.type === "tv") {
     const s = m.season ?? 1;
     const e = m.episode ?? 1;
     return [
-      { id: "peachify", label: "Peachify", url: `https://peachify.top/embed/tv/${m.id}/${s}/${e}` },
-      { id: "vidsrc", label: "VidSrc", url: `https://vidsrc.xyz/embed/tv?tmdb=${m.id}&season=${s}&episode=${e}` },
+      { id: "vidsrcme", label: "VidSrc", url: `https://vidsrc.me/embed/tv?tmdb=${m.id}&season=${s}&episode=${e}` },
+      { id: "vidsrecto", label: "VidSrc.to", url: `https://vidsrc.to/embed/tv/${m.id}/${s}/${e}` },
+      { id: "vidlink", label: "VidLink", url: `https://vidlink.pro/tv/${m.id}/${s}/${e}` },
       { id: "embedsu", label: "Embed.su", url: `https://embed.su/embed/tv/${m.id}/${s}/${e}` },
-      { id: "2embed", label: "2Embed", url: `https://www.2embed.cc/embedtv/${m.id}&s=${s}&e=${e}` },
-      { id: "multi", label: "MultiEmbed", url: `https://multiembed.mov/?video_id=${m.id}&tmdb=1&s=${s}&e=${e}` },
+      { id: "vidbinge", label: "VidBinge", url: `https://vidbinge.dev/embed/tv/${m.id}/${s}/${e}` },
     ];
   }
   return [
-    { id: "peachify", label: "Peachify", url: `https://peachify.top/embed/movie/${m.id}` },
-    { id: "vidsrc", label: "VidSrc", url: `https://vidsrc.xyz/embed/movie/${m.id}` },
+    { id: "vidsrcme", label: "VidSrc", url: `https://vidsrc.me/embed/movie?tmdb=${m.id}` },
+    { id: "vidsrecto", label: "VidSrc.to", url: `https://vidsrc.to/embed/movie/${m.id}` },
+    { id: "vidlink", label: "VidLink", url: `https://vidlink.pro/movie/${m.id}` },
     { id: "embedsu", label: "Embed.su", url: `https://embed.su/embed/movie/${m.id}` },
-    { id: "2embed", label: "2Embed", url: `https://www.2embed.cc/embed/${m.id}` },
-    { id: "multi", label: "MultiEmbed", url: `https://multiembed.mov/?video_id=${m.id}&tmdb=1` },
+    { id: "vidbinge", label: "VidBinge", url: `https://vidbinge.dev/embed/movie/${m.id}` },
   ];
 }
 
