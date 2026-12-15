@@ -1,121 +1,82 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { getMedia, peachifySrc } from "@/lib/catalog";
+import { useParams, useSearchParams } from "next/navigation";
+import { useMemo, useState } from "react";
+import { getMedia, playerSources } from "@/lib/catalog";
 
 export default function WatchPage() {
   const params = useParams();
+  const search = useSearchParams();
   const id = Number(params?.id);
+  const from = search.get("from") || "pc";
   const media = getMedia(id);
+  const sources = useMemo(() => (media ? playerSources(media) : []), [media]);
+  const [srcIdx, setSrcIdx] = useState(0);
+  const back = `/${from === "mobile" || from === "tablet" || from === "tv" || from === "pc" ? from : "pc"}`;
 
   if (!media) {
     return (
-      <div className="missing">
+      <div className="miss">
         <p>Contenu introuvable.</p>
-        <Link href="/">← Retour</Link>
-        <style jsx>{`
-          .missing {
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 16px;
-            background: #141414;
-            color: #fff;
-          }
-          a { color: #e50914; }
-        `}</style>
+        <Link href="/">Accueil</Link>
+        <style jsx>{`.miss{min-height:100vh;display:grid;place-items:center;background:#141414;color:#fff;gap:12px} a{color:#E50914}`}</style>
       </div>
     );
   }
 
-  const src = peachifySrc(media);
+  const current = sources[srcIdx] || sources[0];
 
   return (
     <div className="watch">
       <header className="top">
-        <Link href="/" className="back">← Retour à l&apos;accueil</Link>
+        <Link href={back} className="back">← Retour</Link>
         <span className="brand">MINESHAFT</span>
         <span className="title">{media.title}</span>
       </header>
-
-      <div className="player-wrap">
-        <iframe
-          key={src}
-          src={src}
-          title={media.title}
-          allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-          allowFullScreen
-          referrerPolicy="origin"
-        />
+      <div className="player">
+        <iframe key={current.url} src={current.url} title={media.title} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="origin" />
       </div>
-
-      <section className="info">
-        <h1>{media.title}</h1>
-        <p className="meta">
-          {media.year && <span>{media.year}</span>}
-          {media.rating && <span className="badge">{media.rating}</span>}
-          <span>{media.type === "tv" ? "Série" : "Film"}</span>
-          <span>HD</span>
-        </p>
-        <p className="overview">{media.overview}</p>
-        <p className="src">
-          Lecteur : <a href={src} target="_blank" rel="noreferrer">Peachify</a>
-        </p>
+      <section className="panel">
+        <div className="info">
+          <h1>{media.title}</h1>
+          <p className="meta">
+            {media.year && <span>{media.year}</span>}
+            {media.rating && <span className="b">{media.rating}</span>}
+            <span>{media.type === "tv" ? "Série" : "Film"}</span>
+          </p>
+          <p className="ov">{media.overview}</p>
+        </div>
+        <div className="servers">
+          <p className="lab">Lecteur / secours</p>
+          <div className="btns">
+            {sources.map((s, i) => (
+              <button key={s.id} type="button" className={i === srcIdx ? "on" : ""} onClick={() => setSrcIdx(i)}>{s.label}</button>
+            ))}
+          </div>
+          <p className="tip">Si ça charge pas : change de serveur.</p>
+        </div>
       </section>
-
       <style jsx>{`
-        .watch { min-height: 100vh; background: #141414; color: #fff; }
-        .top {
-          display: flex;
-          align-items: center;
-          gap: 20px;
-          padding: 14px 4%;
-          background: #000;
-        }
-        .back { color: #fff; font-size: 14px; text-decoration: none; }
-        .back:hover { color: #b3b3b3; }
-        .brand { color: #e50914; font-weight: 900; letter-spacing: 1px; }
-        .title {
-          margin-left: auto;
-          font-size: 14px;
-          color: #b3b3b3;
-          max-width: 40%;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-        .player-wrap {
-          position: relative;
-          width: 100%;
-          aspect-ratio: 16 / 9;
-          max-height: calc(100vh - 160px);
-          background: #000;
-        }
-        .player-wrap iframe {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          border: 0;
-        }
-        .info { padding: 28px 4% 60px; max-width: 900px; }
-        h1 { font-size: 28px; margin-bottom: 10px; }
-        .meta {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 12px;
-          align-items: center;
-          font-size: 14px;
-          margin-bottom: 14px;
-          color: #d2d2d2;
-        }
-        .badge { border: 1px solid #555; padding: 1px 6px; font-size: 12px; }
-        .overview { font-size: 15px; line-height: 1.5; color: #e5e5e5; margin-bottom: 12px; }
-        .src { font-size: 13px; color: #808080; }
-        .src a { color: #e50914; }
+        .watch { min-height: 100vh; background: #141414; color: #fff; font-family: "Netflix Sans","Helvetica Neue",sans-serif; }
+        .top { display: flex; align-items: center; gap: 16px; padding: 12px 4%; background: #000; }
+        .back { color: #fff; text-decoration: none; font-size: 14px; padding: 6px 10px; border-radius: 4px; }
+        .back:focus, .back:hover { box-shadow: 0 0 0 2px #fff; }
+        .brand { color: #E50914; font-weight: 900; }
+        .title { margin-left: auto; color: #b3b3b3; font-size: 13px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .player { position: relative; width: 100%; aspect-ratio: 16/9; max-height: calc(100vh - 200px); background: #000; }
+        .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+        .panel { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; padding: 24px 4% 48px; max-width: 1200px; }
+        h1 { font-size: 26px; margin-bottom: 8px; }
+        .meta { display: flex; gap: 10px; align-items: center; color: #d2d2d2; font-size: 14px; margin-bottom: 10px; }
+        .b { border: 1px solid #555; padding: 0 6px; font-size: 12px; }
+        .ov { color: #e5e5e5; line-height: 1.5; font-size: 15px; }
+        .lab { font-size: 13px; color: #a3a3a3; margin-bottom: 10px; text-transform: uppercase; letter-spacing: .06em; }
+        .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+        .btns button { border: 1px solid #333; background: #1a1a1a; color: #e5e5e5; border-radius: 6px; padding: 10px 14px; font-weight: 600; cursor: pointer; font-size: 13px; }
+        .btns button.on { border-color: #E50914; color: #fff; background: #2a1010; }
+        .tip { margin-top: 12px; font-size: 12px; color: #808080; }
+        @media (max-width: 800px) { .panel { grid-template-columns: 1fr; } .player { max-height: none; } }
       `}</style>
     </div>
   );
